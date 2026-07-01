@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
+    <meta name="description" content="Agri Bot – AI-powered agriculture assistant for crop care, pest control, irrigation, soil advice and farming guidance." />
+    <title>Agri Bot – Smart Agriculture Assistant</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+          <div class="brand">
+            <div class="brand-icon">🌿</div>
+            <div>
+              <h1 id="brandTitle">Agri Bot</h1>
+              <p id="brandSubtitle">Professional farm advisor</p>
+              <span id="helperText" style="display:none;"></span>
+            </div>
+          </div>
+
+          <div class="stats-card">
+            <h3 id="dashboardTitle">Live Agri News</h3>
+            <ul id="newsList" class="news-list">
+              <li>Loading live news...</li>
+            </ul>
+          </div>
+      </aside>
+
+
+
+      <main class="main-panel">
+        <header class="topbar">
+          <div>
+            <h2 id="topTitle">Smart agriculture assistant</h2>
+            <p id="topSubtitle">English, Tamil, and Hindi support for modern farming</p>
+          </div>
+          <div class="toolbar">
+            <label class="lang-picker">
+              <span id="languageLabel">Language</span>
+              <select id="languageSelect">
+                <option value="en">English</option>
+                <option value="ta">தமிழ்</option>
+                <option value="hi">हिन्दी</option>
+              </select>
+            </label>
+
+            <button id="speakButton" type="button" aria-pressed="true">Voice On</button>
+          </div>
+        </header>
+
+        <section class="chat-box" id="chatBox"></section>
+
+        <div class="suggestions" id="suggestions">
+          <button class="chip" data-message="How can I improve soil fertility for wheat?" data-i18n="chip1">Soil fertility</button>
+          <button class="chip" data-message="What are common pest problems in tomato crops?" data-i18n="chip2">Tomato pests</button>
+          <button class="chip" data-message="How often should I irrigate paddy?" data-i18n="chip3">Irrigation tips</button>
+          <button class="chip" data-message="How can I recognize late blight in tomatoes?" data-i18n="chip4">Disease check</button>
+        </div>
+
+        <form id="chatForm" class="composer">
+          <input id="messageInput" type="text" placeholder="Ask anything about farming..." autocomplete="off" />
+          <button id="sendButton" type="submit">Send</button>
+        </form>
+      </main>
+    </div>
+
+    <script>
+      const chatBox = document.getElementById('chatBox');
+      const chatForm = document.getElementById('chatForm');
+      const messageInput = document.getElementById('messageInput');
+      const chips = document.querySelectorAll('.chip');
+      const languageSelect = document.getElementById('languageSelect');
+      const speakButton = document.getElementById('speakButton');
+
+      const newsList = document.getElementById('newsList');
+      const sendButton = document.getElementById('sendButton');
+      // Restore history from sessionStorage for resilience across soft reloads
+      const MAX_CLIENT_HISTORY = 20; // 10 user+assistant pairs
+      let history = [];
+      try {
+        const saved = sessionStorage.getItem('agribot_history');
+        if (saved) history = JSON.parse(saved);
+      } catch (_) { history = []; }
+
+
+      const translations = {
+        en: {
+          brandTitle: 'Agri Bot',
+          brandSubtitle: 'Professional farm advisor',
+          dashboardTitle: 'Live Agri News',
+          helperText: 'Live agri news updates and farming guidance are available here.',
+
+
+          topTitle: 'Smart agriculture assistant',
+          topSubtitle: 'English, Tamil, and Hindi support for modern farming',
+          languageLabel: 'Language',
+          voiceOn: 'Voice On',
+          voiceOff: 'Voice Off',
+          mic: 'Mic',
+          listening: 'Listening...',
+          send: 'Send',
+          placeholder: 'Ask anything about farming...',
+          welcome: 'Hello! I can help with crop care, pest issues, disease checks, soil advice, and smart planning.',
+          chip1: 'Soil fertility',
+          chip2: 'Tomato pests',
+          chip3: 'Irrigation tips',
+          chip4: 'Disease check',
+          thinking: 'Thinking...',
+          voiceUnsupported: 'Voice input is not supported in this browser. Please try Chrome or Edge.',
+          speechUnsupported: 'Speech output is not supported in this browser.',
+          missingTamilVoice: 'Tamil speech is not available in this browser. Install a Tamil voice in Windows language settings, then reopen the browser.',
+          voiceError: 'Microphone access was blocked or unavailable. Please allow mic access and try again.',
+          languageChanged: 'Language changed. I will respond in the selected language.',
+
+          newsUnavailable: 'Live news temporarily unavailable.',
+          loadingNews: 'Loading live news...'
+        },
+        ta: {
+          brandTitle: 'அக்ரி பாட்',
+          brandSubtitle: 'தொழில்முறை விவசாய ஆலோசகர்',
+          dashboardTitle: 'நேரடி விவசாய செய்திகள்',
+          helperText: 'நேரடி விவசாய செய்திகள் மற்றும் பராமரிப்பு வழிகாட்டுதல் இங்கே உள்ளது.',
+
+          topTitle: 'ஸ்மார்ட் விவசாய உதவியாளர்',
+          topSubtitle: 'தமிழ், ஆங்கிலம், இந்தி ஆதரவு',
+          languageLabel: 'மொழி',
+          voiceOn: 'Voice On',
+          voiceOff: 'Voice Off',
+          mic: 'Mic',
+          listening: 'Listening...',
+          send: 'அனுப்பு',
+          placeholder: 'விவசாயம் பற்றி கேளுங்கள்...',
+          welcome: 'வணக்கம்! பயிர் பராமரிப்பு, பூச்சி பிரச்சினைகள், நோய் சோதனை, மண் ஆலோசனை மற்றும் திட்டமிடலுக்கு நான் உதவ முடியும்.',
+          chip1: 'மண் வளம்',
+          chip2: 'தக்காளி பூச்சிகள்',
+          chip3: 'நீர்ப்பாசன குறிப்புகள்',
+          chip4: 'நோய் சோதனை',
+          thinking: 'சிந்திக்கிறேன்...',
+          voiceUnsupported: 'இந்த உலாவியில் voice input ஆதரிக்கப்படவில்லை. Chrome அல்லது Edge முயற்சிக்கவும்.',
+          speechUnsupported: 'இந்த உலாவியில் speech output ஆதரிக்கப்படவில்லை.',
+          missingTamilVoice: 'இந்த browser-ல் Tamil voice கிடைக்கவில்லை. Windows language settings-ல் Tamil voice install செய்து browser-ஐ மீண்டும் திறக்கவும்.',
+          voiceError: 'Microphone அனுமதி இல்லை அல்லது கிடைக்கவில்லை. அனுமதி கொடுத்து மீண்டும் முயற்சிக்கவும்.',
+          languageChanged: 'மொழி மாற்றப்பட்டது. தேர்ந்தெடுத்த மொழியில் பதிலளிப்பேன்.',
+
+          newsUnavailable: 'நேரடி செய்திகள் தற்போது கிடைக்கவில்லை.',
+          loadingNews: 'நேரடி செய்திகள் ஏற்றப்படுகிறது...'
+        },
+        hi: {
+          brandTitle: 'एग्री बॉट',
+          brandSubtitle: 'पेशेवर खेती सलाहकार',
+          dashboardTitle: 'लाइव कृषि समाचार',
+          helperText: 'यहाँ लाइव कृषि समाचार और खेती संबंधी मार्गदर्शन उपलब्ध है।',
+
+          topTitle: 'स्मार्ट कृषि सहायक',
+          topSubtitle: 'हिन्दी, तमिल और अंग्रेजी सहायता',
+          languageLabel: 'भाषा',
+          voiceOn: 'Voice On',
+          voiceOff: 'Voice Off',
+          mic: 'Mic',
+          listening: 'Listening...',
+          send: 'भेजें',
+          placeholder: 'खेती के बारे में पूछें...',
+          welcome: 'नमस्ते! मैं फसल देखभाल, कीट समस्या, रोग जांच, मिट्टी सलाह और योजना में मदद कर सकता हूं.',
+          chip1: 'मिट्टी उर्वरता',
+          chip2: 'टमाटर कीट',
+          chip3: 'सिंचाई टिप्स',
+          chip4: 'रोग जांच',
+          thinking: 'सोच रहा हूं...',
+          voiceUnsupported: 'इस ब्राउजर में voice input समर्थित नहीं है. कृपया Chrome या Edge आजमाएं.',
+          speechUnsupported: 'इस ब्राउजर में speech output समर्थित नहीं है.',
+          missingTamilVoice: 'Tamil voice इस ब्राउजर में उपलब्ध नहीं है.',
+          voiceError: 'माइक्रोफोन अनुमति बंद है या उपलब्ध नहीं है. अनुमति देकर फिर कोशिश करें.',
+          languageChanged: 'भाषा बदल गई है. मैं चुनी हुई भाषा में जवाब दूंगा.',
+
+          newsUnavailable: 'लाइव समाचार अभी उपलब्ध नहीं हैं.',
+          loadingNews: 'लाइव समाचार लोड हो रहे हैं...'
+        }
+      };
+
+      let currentLanguage = 'en';
+      let voiceEnabled = true;
+      let recognition = null; // unused
+
+
+      function t() {
+        return translations[currentLanguage];
+      }
+
+      function getLanguageCode(lang) {
+        if (lang === 'ta') return 'ta-IN';
+        if (lang === 'hi') return 'hi-IN';
+        return 'en-US';
+      }
+
+      function updateTexts() {
+        const copy = t();
+        document.documentElement.lang = currentLanguage;
+        document.getElementById('brandTitle').textContent = copy.brandTitle;
+        document.getElementById('brandSubtitle').textContent = copy.brandSubtitle;
+        document.getElementById('dashboardTitle').textContent = copy.dashboardTitle;
+        document.getElementById('helperText').textContent = copy.helperText;
+        document.getElementById('topTitle').textContent = copy.topTitle;
+        document.getElementById('topSubtitle').textContent = copy.topSubtitle;
+        document.getElementById('languageLabel').textContent = copy.languageLabel;
+        speakButton.textContent = voiceEnabled ? copy.voiceOn : copy.voiceOff;
+        speakButton.setAttribute('aria-pressed', String(voiceEnabled));
+        // voiceInputButton removed (upload/image UI was removed; keeping voice toggle only)
+        sendButton.textContent = copy.send;
+
+        messageInput.placeholder = copy.placeholder;
+        document.querySelector('[data-i18n="chip1"]').textContent = copy.chip1;
+        document.querySelector('[data-i18n="chip2"]').textContent = copy.chip2;
+        document.querySelector('[data-i18n="chip3"]').textContent = copy.chip3;
+        document.querySelector('[data-i18n="chip4"]').textContent = copy.chip4;
+        if (!chatBox.querySelector('.message')) appendMessage(copy.welcome, 'bot');
+      }
+
+      function appendMessage(text, role) {
+        const message = document.createElement('div');
+        message.className = `message ${role}`;
+        message.textContent = text;
+        chatBox.appendChild(message);
+        chatBox.scrollTop = chatBox.scrollHeight;
+      }
+
+      function getSpeechVoice(lang, voices = []) {
+        const preferred = lang === 'ta' ? ['ta-IN', 'ta'] : lang === 'hi' ? ['hi-IN', 'hi'] : ['en-US', 'en-GB', 'en'];
+        const normalized = preferred.map((code) => code.toLowerCase());
+        return voices.find((voice) => normalized.some((code) => voice.lang.toLowerCase().startsWith(code))) || null;
+      }
+
+      function speakText(text, force = false) {
+        if (!force && !voiceEnabled) return;
+        if (!('speechSynthesis' in window)) {
+          appendMessage(t().speechUnsupported, 'bot');
+          return;
+        }
+
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = getLanguageCode(currentLanguage);
+        utterance.rate = currentLanguage === 'ta' ? 0.82 : 0.92;
+        utterance.pitch = 1;
+        utterance.volume = 1;
+
+        const startSpeaking = () => {
+          const voices = window.speechSynthesis.getVoices();
+          const voice = getSpeechVoice(currentLanguage, voices);
+          if (voice) utterance.voice = voice;
+          if (currentLanguage === 'ta' && !voice) appendMessage(t().missingTamilVoice, 'bot');
+          window.speechSynthesis.cancel();
+          if (currentLanguage === 'ta') {
+            // Attempt to switch to a Tamil voice if available, otherwise fallback to default TTS.
+            const tamilVoice = getSpeechVoice('ta', window.speechSynthesis.getVoices());
+            if (tamilVoice) utterance.voice = tamilVoice;
+          }
+          window.speechSynthesis.speak(utterance);
+        };
+
+
+        if (window.speechSynthesis.getVoices().length) {
+          startSpeaking();
+        } else {
+          window.speechSynthesis.onvoiceschanged = startSpeaking;
+          setTimeout(startSpeaking, 600);
+        }
+      }
+
+      async function sendMessage(message) {
+        if (!message || !message.trim()) return;
+        appendMessage(message, 'user');
+        messageInput.value = '';
+        appendMessage(t().thinking, 'bot loading');
+
+        try {
+          const response = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message, history, language: currentLanguage })
+          });
+
+          const data = await response.json();
+          const lastMessage = chatBox.querySelector('.loading');
+          if (lastMessage) lastMessage.remove();
+
+          if (!response.ok) {
+            appendMessage(data.error || 'Something went wrong.', 'bot');
+            return;
+          }
+
+          const reply = data.reply;
+          appendMessage(reply, 'bot');
+          history.push({ role: 'user', content: message });
+          history.push({ role: 'assistant', content: reply });
+          // Cap to last MAX_CLIENT_HISTORY messages to avoid growing unbounded
+          if (history.length > MAX_CLIENT_HISTORY) {
+            history.splice(0, history.length - MAX_CLIENT_HISTORY);
+          }
+          try { sessionStorage.setItem('agribot_history', JSON.stringify(history)); } catch (_) {}
+          speakText(reply);
+        } catch (error) {
+          const lastMessage = chatBox.querySelector('.loading');
+          if (lastMessage) lastMessage.remove();
+          appendMessage('Unable to contact the assistant right now.', 'bot');
+        }
+      }
+
+      chatForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        sendMessage(messageInput.value.trim());
+      });
+
+      chips.forEach((chip) => {
+        chip.addEventListener('click', () => sendMessage(chip.dataset.message));
+      });
+
+      languageSelect.addEventListener('change', (event) => {
+        currentLanguage = event.target.value;
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+        updateTexts();
+        appendMessage(t().languageChanged, 'bot');
+      });
+
+      speakButton.addEventListener('click', () => {
+        voiceEnabled = !voiceEnabled;
+        if (!voiceEnabled && window.speechSynthesis) window.speechSynthesis.cancel();
+        updateTexts();
+        if (voiceEnabled) {
+          const lastBotMessage = [...chatBox.querySelectorAll('.bot:not(.loading)')].pop();
+          if (lastBotMessage) speakText(lastBotMessage.textContent, true);
+        }
+      });
+
+
+
+
+
+      async function loadNews() {
+        newsList.innerHTML = `<li>${t().loadingNews}</li>`;
+        try {
+          const response = await fetch('/api/news');
+          const data = await response.json();
+          if (!response.ok || !data.news?.length) {
+            newsList.innerHTML = `<li>${t().newsUnavailable}</li>`;
+            return;
+          }
+          newsList.innerHTML = data.news
+            .map((item) => `<li><a href="${item.url}" target="_blank" rel="noopener noreferrer">${item.title}</a><span>${item.source}</span></li>`)
+            .join('');
+        } catch (error) {
+          newsList.innerHTML = `<li>${t().newsUnavailable}</li>`;
+        }
+      }
+
+      updateTexts();
+      loadNews();
+    </script>
+  </body>
+</html>

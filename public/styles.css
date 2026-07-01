@@ -1,0 +1,480 @@
+/* ─── Google Font ─────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+/* ─── Reset ───────────────────────────────────────── */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* ─── Design Tokens ───────────────────────────────── */
+:root {
+  --g-dark:   #154d2a;
+  --g-mid:    #1f8f44;
+  --g-light:  #2fae5d;
+  --g-pale:   #e8f8ea;
+  --g-chip:   #f4fcf5;
+  --text:     #14331b;
+  --muted:    #5c7163;
+  --pill:     999px;
+  font-family: 'Inter', 'Segoe UI', Tahoma, sans-serif;
+}
+
+/* ─── Full-viewport base ──────────────────────────── */
+html {
+  height: 100%;
+}
+
+body {
+  height: 100%;
+  /* Use dvh so mobile browser chrome (address bar) is accounted for */
+  min-height: 100dvh;
+  background:
+    linear-gradient(135deg, rgba(10,35,19,.48), rgba(33,89,50,.22) 50%, rgba(244,248,239,.15)),
+    url('/background.jpg') center / cover no-repeat fixed;
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  /* No padding on mobile – shell fills the whole screen */
+  padding: 0;
+}
+
+/* ══════════════════════════════════════════════════
+   APP SHELL
+   Mobile  → full-screen single column
+   Desktop → two-column (sidebar | main)
+══════════════════════════════════════════════════ */
+.app-shell {
+  width: 100%;
+  max-width: 1200px;
+  display: flex;
+  flex-direction: column;   /* MOBILE: stack sidebar on top */
+  background: rgba(255,255,255,.9);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  /* No overflow:hidden here – it clips the input bar on mobile */
+  border-radius: 0;
+  /* Force the shell to be exactly the viewport height */
+  height: 100dvh;
+  height: 100vh;            /* fallback for browsers without dvh */
+  overflow: hidden;         /* only for visual border clipping */
+}
+
+/* ══════════════════════════════════════════════════
+   SIDEBAR  (compact header strip on mobile)
+══════════════════════════════════════════════════ */
+.sidebar {
+  background: linear-gradient(135deg, rgba(21,77,42,.97), rgba(45,122,61,.9));
+  color: #fff;
+  /* Mobile: horizontal strip, fixed height */
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  flex-shrink: 0;           /* never let sidebar grow and eat main space */
+  overflow: hidden;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.brand-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: rgba(255,255,255,.22);
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+
+.brand h1 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.brand p {
+  font-size: 0.72rem;
+  opacity: .8;
+  margin-top: 1px;
+  white-space: nowrap;
+}
+
+/* News card – HIDDEN on mobile, shown on desktop */
+.stats-card {
+  display: none;
+}
+
+/* ══════════════════════════════════════════════════
+   MAIN PANEL
+   This is the chat area. It must fill all remaining
+   height and keep the composer pinned at the bottom.
+══════════════════════════════════════════════════ */
+.main-panel {
+  flex: 1;                  /* take all remaining height after sidebar */
+  min-height: 0;            /* critical for flex children to scroll */
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px;
+  gap: 8px;
+  overflow: hidden;
+}
+
+/* ─── Top Bar ──────────────────────────────────── */
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.topbar h2 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.2;
+}
+
+.topbar p {
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-top: 1px;
+}
+
+.toolbar {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.lang-picker {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: #f3f4f6;
+  padding: 6px 10px;
+  border-radius: var(--pill);
+  font-size: 0.8rem;
+}
+
+.lang-picker select {
+  border: none;
+  background: transparent;
+  outline: none;
+  font-family: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.toolbar button {
+  border: none;
+  background: var(--g-mid);
+  color: #fff;
+  padding: 7px 12px;
+  border-radius: var(--pill);
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-family: inherit;
+  transition: background .2s, transform .1s;
+  white-space: nowrap;
+}
+
+.toolbar button:hover  { background: var(--g-light); }
+.toolbar button:active { transform: scale(.97); }
+
+#speakButton[aria-pressed="false"] { background: #6b7280; }
+
+/* ─── Chat Box ─────────────────────────────────── */
+.chat-box {
+  flex: 1;             /* fills ALL leftover vertical space */
+  min-height: 0;       /* required – without this flex won't scroll */
+  border: 1px solid #dde8df;
+  border-radius: 14px;
+  padding: 12px;
+  overflow-y: auto;
+  background: rgba(249,252,247,.95);
+  scroll-behavior: smooth;
+}
+
+/* ─── Messages ─────────────────────────────────── */
+.message {
+  max-width: 85%;
+  padding: 10px 13px;
+  margin: 5px 0;
+  border-radius: 14px;
+  line-height: 1.55;
+  font-size: 0.88rem;
+  word-break: break-word;
+  animation: pop .16s ease;
+}
+
+@keyframes pop {
+  from { opacity: 0; transform: translateY(5px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.message.user {
+  margin-left: auto;
+  background: linear-gradient(135deg, #257a3f, var(--g-light));
+  color: #fff;
+  border-bottom-right-radius: 3px;
+}
+
+.message.bot {
+  background: var(--g-pale);
+  color: #14532d;
+  border-bottom-left-radius: 3px;
+}
+
+.message.loading {
+  background: #fef3c7;
+  color: #92400e;
+  font-style: italic;
+}
+
+/* ─── Suggestion Chips ─────────────────────────── */
+.suggestions {
+  display: flex;
+  flex-wrap: nowrap;          /* single row on mobile */
+  gap: 6px;
+  flex-shrink: 0;
+  overflow-x: auto;           /* swipe horizontally on mobile */
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;      /* hide scrollbar on Firefox */
+  padding-bottom: 2px;        /* prevent clip of chip border */
+}
+
+.suggestions::-webkit-scrollbar { display: none; }
+
+.chip {
+  border: 1.5px solid #cfe8d6;
+  background: var(--g-chip);
+  color: #166534;
+  border-radius: var(--pill);
+  padding: 6px 12px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .18s, border-color .18s, transform .1s;
+}
+
+.chip:hover  { background: #ddf4e3; border-color: var(--g-mid); }
+.chip:active { transform: scale(.96); }
+
+/* ─── Composer (INPUT BAR) ─────────────────────── */
+/*
+  flex-shrink: 0  →  NEVER compress this row
+  This is the key that keeps the input bar ALWAYS visible.
+*/
+.composer {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+  align-items: center;
+  padding: 6px 0;
+  /* Safe area for notched phones (iPhone X+) */
+  padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+}
+
+.composer input {
+  flex: 1;
+  min-width: 0;             /* prevents input overflow in flex containers */
+  padding: 12px 16px;
+  border-radius: var(--pill);
+  border: 1.5px solid #d1d5db;
+  outline: none;
+  background: #fff;
+  font-family: inherit;
+  font-size: 0.92rem;
+  color: var(--text);
+  /* Smooth focus ring */
+  transition: border-color .2s, box-shadow .2s;
+  /* Prevent iOS zoom on focus (font-size must be ≥ 16px visually) */
+  -webkit-text-size-adjust: 100%;
+}
+
+.composer input:focus {
+  border-color: var(--g-mid);
+  box-shadow: 0 0 0 3px rgba(31,143,68,.13);
+}
+
+.composer input::placeholder { color: #9ca3af; }
+
+.composer button {
+  flex-shrink: 0;
+  border: none;
+  background: linear-gradient(135deg, var(--g-dark), var(--g-light));
+  color: #fff;
+  padding: 12px 20px;
+  border-radius: var(--pill);
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.88rem;
+  font-family: inherit;
+  white-space: nowrap;
+  transition: opacity .2s, transform .1s;
+}
+
+.composer button:hover  { opacity: .88; }
+.composer button:active { transform: scale(.97); }
+
+/* ─── Scrollbars ───────────────────────────────── */
+.chat-box::-webkit-scrollbar { width: 4px; }
+.chat-box::-webkit-scrollbar-thumb {
+  background: #c5daca;
+  border-radius: 10px;
+}
+
+/* ══════════════════════════════════════════════════
+   DESKTOP  ≥ 768px
+   Switch to two-column layout with full sidebar
+══════════════════════════════════════════════════ */
+@media (min-width: 768px) {
+  body {
+    padding: 20px;
+    align-items: center;
+  }
+
+  .app-shell {
+    flex-direction: row;      /* sidebar left, main right */
+    border-radius: 22px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.18);
+    border: 1px solid rgba(255,255,255,.5);
+    height: calc(100vh - 40px);
+    height: calc(100dvh - 40px);
+    max-height: 860px;
+  }
+
+  /* ── Sidebar becomes a vertical left panel ── */
+  .sidebar {
+    flex-direction: column;
+    align-items: flex-start;
+    width: 280px;
+    flex-shrink: 0;
+    padding: 24px 20px;
+    gap: 20px;
+    overflow-y: auto;
+  }
+
+  .brand-icon {
+    width: 48px;
+    height: 48px;
+    font-size: 1.4rem;
+  }
+
+  .brand h1 { font-size: 1.3rem; }
+  .brand p  { font-size: 0.8rem; display: block; }
+
+  /* Show the news card on desktop */
+  .stats-card {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    background: rgba(255,255,255,.14);
+    border: 1px solid rgba(255,255,255,.2);
+    border-radius: 16px;
+    padding: 16px;
+    overflow: hidden;
+  }
+
+  .stats-card h3 {
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    opacity: .8;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+  }
+
+  .stats-card ul {
+    flex: 1;
+    overflow-y: auto;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .news-list li {
+    background: rgba(255,255,255,.12);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    transition: background .2s;
+    flex-shrink: 0;
+  }
+
+  .news-list li:hover { background: rgba(255,255,255,.22); }
+
+  .news-list a {
+    color: #fff;
+    text-decoration: none;
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .news-list span {
+    font-size: 0.72rem;
+    opacity: .75;
+  }
+
+  .stats-card::-webkit-scrollbar,
+  .stats-card ul::-webkit-scrollbar { width: 4px; }
+  .stats-card ul::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,.3);
+    border-radius: 10px;
+  }
+
+  /* Allow chips to wrap on larger screens */
+  .suggestions {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+
+  /* ── Main panel on desktop ── */
+  .main-panel {
+    flex: 1;
+    padding: 22px 24px;
+    gap: 12px;
+  }
+
+  .topbar h2   { font-size: 1.1rem; }
+  .topbar p    { font-size: 0.8rem; }
+
+  .lang-picker { font-size: 0.85rem; }
+  .lang-picker select { font-size: 0.85rem; }
+  .toolbar button { font-size: 0.85rem; padding: 8px 14px; }
+
+  .message      { font-size: 0.9rem; }
+  .chip         { font-size: 0.82rem; padding: 7px 14px; }
+
+  .composer input  { padding: 13px 18px; font-size: 0.95rem; }
+  .composer button { padding: 13px 22px; font-size: 0.9rem; }
+}
+
+/* ══════════════════════════════════════════════════
+   LARGE DESKTOP  ≥ 1100px
+══════════════════════════════════════════════════ */
+@media (min-width: 1100px) {
+  .sidebar { width: 300px; }
+}
